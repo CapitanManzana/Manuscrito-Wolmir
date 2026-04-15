@@ -1,5 +1,9 @@
 #include "GameObject.h"
-#include <SDL3/SDL.h>  // Necesita SDL_FRect
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL.h>
+#else
+#include <SDL3/SDL.h>
+#endif
 
 int GameObject::idCounter = 0;
 
@@ -66,12 +70,7 @@ void GameObject::render() {
 
 	// La responsabilidad de renderizar ahora es del SpriteComponent
 	if (spriteRenderer != nullptr) {
-		try {
-			spriteRenderer->render();
-		}
-		catch (const std::runtime_error& e) {
-			SDL_Log("Se produjo un error: %s", e.what());
-		}
+		spriteRenderer->render();
 	}
 }
 
@@ -125,7 +124,7 @@ void GameObject::removeChildren() {
 
 void GameObject::removeChildren(int index) {
 	GameObject* go = childs[index];
-	if(go->parent == this) go->parent = nullptr;
+	if (go->parent == this) go->parent = nullptr;
 	childs.erase(childs.begin() + index);
 }
 

@@ -71,8 +71,13 @@ private:
 	float lightRadius = 2.3f;
 	Vector2D<float> lightPosition = Vector2D<float>(-375, -580);
 
+#ifdef __EMSCRIPTEN__
+	const char* const notesData = "/assets/data/notes.txt";
+	const char* const textsData = "/assets/data/texts.txt";
+#else
 	const char* const notesData = "../assets/data/notes.txt";
 	const char* const textsData = "../assets/data/texts.txt";
+#endif
 
 public:
 	MainGame(Game& game) : Scene(game) { }

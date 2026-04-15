@@ -1,5 +1,9 @@
 #pragma once
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL_Log.h>
+#else
 #include <SDL3/SDL_Log.h>
+#endif
 
 class GameObject; // Declaración adelantada
 

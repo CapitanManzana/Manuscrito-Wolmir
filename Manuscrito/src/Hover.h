@@ -1,7 +1,11 @@
 #pragma once
 #include "Component.h"
 #include <functional>
-#include "SDL3/SDL.h"
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL.h>
+#else
+#include <SDL3/SDL.h>
+#endif
 
 class Hover : public Component
 {

@@ -1,4 +1,5 @@
 #include "RunicTest.h"
+#include "LogCompat.h"
 
 #include "GameObject.h"
 #include "Selector.h"
@@ -6,17 +7,21 @@
 #include "Book.h"
 #include <bit>
 
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL.h>
+#else
 #include <SDL3/SDL.h>
+#endif
 
 int RunicTest::testsCount = 0;
 /// <summary>
-/// Crea una nueva prueba rúnica, de seleccion de caracteres
+/// Crea una nueva prueba rï¿½nica, de seleccion de caracteres
 /// </summary>
 /// <param name="sol">mascara binaria de la solucion</param>
 /// <param name="length">longitud de la solucion</param>
-/// <param name="book">libro donde está el test</param>
+/// <param name="book">libro donde estï¿½ el test</param>
 /// <param name="page">pagina a mostrar</param>
-/// <param name="pageIndex">index de la página</param>
+/// <param name="pageIndex">index de la pï¿½gina</param>
 RunicTest::RunicTest(mask sol, int length, Book* book, GameObject* page, int pageIndex, MainGame* game) {
 	codeLength = length;
 	solutionCode = sol;
@@ -51,7 +56,11 @@ void RunicTest::updateState(int index) {
 	// Hacdemos xor para alternar -> 0 xor 1 = 1  1 xor 1 = 0
 	mask mask = 1 << index;
 	currentCode ^= mask;
+	#ifdef __EMSCRIPTEN__
+	currentCodeLength = __builtin_popcount(currentCode);
+#else
 	currentCodeLength = std::popcount(currentCode);
+#endif
 }
 
 void RunicTest::onSuccess() {

@@ -1,7 +1,13 @@
 #ifndef TEXTURE_H
 #define TEXTURE_H
 
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL.h>
+#define SDL_FlipMode SDL_RendererFlip
+#define SDL_FLIP_NONE SDL_FLIP_NONE
+#else
 #include <SDL3/SDL.h>
+#endif
 
 /**
  * Object-oriented wrapper for SDL textures with frame support.

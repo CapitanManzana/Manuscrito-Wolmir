@@ -1,6 +1,6 @@
 #include "LoadTexts.h"
+#include "LogCompat.h"
 
-#include <SDL3/SDL.h>
 #include <string>
 #include <fstream>
 
@@ -67,7 +67,7 @@ SDL_Color LoadTexts::hexToSDLColor(const std::string& hex) {
 
 	// 2. Validar la longitud (6 para RGB, 8 para RGBA)
 	if (hex_cleaned.length() != 6 && hex_cleaned.length() != 8) {
-		throw std::string("Formato hexadecimal inválido. Se esperaba RRGGBB o AARRGGBB.");
+		throw std::string("Formato hexadecimal invï¿½lido. Se esperaba RRGGBB o AARRGGBB.");
 	}
 
 	// 3. Extraer y convertir los componentes
@@ -89,7 +89,7 @@ SDL_Color LoadTexts::hexToSDLColor(const std::string& hex) {
 		}
 	}
 	catch (const std::exception& e) {
-		throw std::string("Caracter inválido encontrado en la cadena hexadecimal.");
+		throw std::string("Caracter invï¿½lido encontrado en la cadena hexadecimal.");
 	}
 
 	// 4. Crear y devolver la estructura SDL_Color

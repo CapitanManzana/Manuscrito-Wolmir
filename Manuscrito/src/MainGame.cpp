@@ -1,7 +1,11 @@
 ﻿#include "MainGame.h"
 #include "Scene.h"
 
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL_image.h>
+#else
 #include <SDL3/SDL_image.h>
+#endif
 #include <fstream>
 
 #include "texture.h"
@@ -96,7 +100,11 @@ void MainGame::Render() {
 	SDL_RenderClear(renderer);
 	// Renderiza el gradiente (light_tex, que tiene BLENDMODE_ADD) 
 	// sobre la textura negra.
+#ifdef __EMSCRIPTEN__
+	SDL_RenderCopyF(renderer, ambientLight_tex, NULL, &rect_ambientLight);
+#else
 	SDL_RenderTexture(renderer, ambientLight_tex, NULL, &rect_ambientLight);
+#endif
 
 	// 2. RENDERIZAR LA ESCENA FINAL A LA PANTALLA
 
@@ -122,7 +130,11 @@ void MainGame::Render() {
 		SDL_RenderClear(renderer);
 		// Renderiza el gradiente (light_tex, que tiene BLENDMODE_ADD) 
 		// sobre la textura negra.
+#ifdef __EMSCRIPTEN__
+		SDL_RenderCopyF(renderer, light_tex, NULL, &rectLight);
+#else
 		SDL_RenderTexture(renderer, light_tex, NULL, &rectLight);
+#endif
 
 		// 2. RENDERIZAR LA ESCENA FINAL A LA PANTALLA
 
@@ -144,11 +156,19 @@ void MainGame::Render() {
 			}
 		}
 		// Multiplica el mapa por tu máscara de luz (rendertex_light)
+#ifdef __EMSCRIPTEN__
+		SDL_RenderCopyF(renderer, rendertex_light, NULL, NULL);
+#else
 		SDL_RenderTexture(renderer, rendertex_light, NULL, NULL);
+#endif
 	}
 
 	// Multiplica el mapa por tu máscara de luz (rendertex_light)
+#ifdef __EMSCRIPTEN__
+	SDL_RenderCopyF(renderer, rendertex_ambientLight, NULL, NULL);
+#else
 	SDL_RenderTexture(renderer, rendertex_ambientLight, NULL, NULL);
+#endif
 
 	// El fader de la escena es lo ultimo que se dibuja
 	fader->render();
@@ -156,11 +176,23 @@ void MainGame::Render() {
 
 void MainGame::HandleEvents(SDL_Event& event) {
 
+#ifdef __EMSCRIPTEN__
+	if (event.type == SDL_MOUSEMOTION) {
+		// En SDL2 con RenderSetLogicalSize, los coordenadas ya vienen escalados
+		cur_posX = event.motion.x;
+		cur_posY = event.motion.y;
+	}
+#else
 	if (event.type == SDL_EVENT_MOUSE_MOTION) {
 		SDL_RenderCoordinatesFromWindow(renderer, event.motion.x, event.motion.y, &cur_posX, &cur_posY);
 	}
+#endif
 
+#ifdef __EMSCRIPTEN__
+	if (event.type == SDL_TEXTINPUT) {
+#else
 	if (event.type == SDL_EVENT_TEXT_INPUT) {
+#endif
 		char c = event.text.text[0];
 
 		if (c >= '0' && c <= '9') {
@@ -169,10 +201,17 @@ void MainGame::HandleEvents(SDL_Event& event) {
 		}
 	}
 
+#ifdef __EMSCRIPTEN__
+	if (event.type == SDL_KEYDOWN) {
+#else
 	if (event.type == SDL_EVENT_KEY_DOWN) {
+#endif
 
-		// LUZ UV
+#ifdef __EMSCRIPTEN__
+		if (event.key.keysym.sym == SDLK_e && discoveredBlackLight) {
+#else
 		if (event.key.key == SDLK_E && discoveredBlackLight) {
+#endif
 			blackLight = !blackLight;
 			if (blackLight) {
 				AudioManager::playSound(AudioManager::UV_ON);
@@ -183,7 +222,11 @@ void MainGame::HandleEvents(SDL_Event& event) {
 		}
 
 		// CAMBIO DE PÁGINA DERECHA
+#ifdef __EMSCRIPTEN__
+		if (event.key.keysym.sym == SDLK_d) {
+#else
 		if (event.key.key == SDLK_D) {
+#endif
 			currentPage += 2;
 			if (currentPage >= pagesCount) currentPage = pagesCount - 2;
 
@@ -191,29 +234,49 @@ void MainGame::HandleEvents(SDL_Event& event) {
 		}
 
 		// CAMBIO DE PÁGINA IZQUIERDA
+#ifdef __EMSCRIPTEN__
+		if (event.key.keysym.sym == SDLK_a) {
+#else
 		if (event.key.key == SDLK_A) {
+#endif
 			currentPage -= 2;
 			if (currentPage < 0) currentPage = 0;
 
 			manuscrito->changePage(currentPage);
 		}
 
+#ifdef __EMSCRIPTEN__
+		if (event.key.keysym.sym >= SDLK_0 && event.key.keysym.sym <= SDLK_9) {
+#else
 		if (event.key.key >= SDLK_0 && event.key.key <= SDLK_9) {
+#endif
 			if (currentPage == 6)
 			{
+#ifdef __EMSCRIPTEN__
+				int number = event.key.keysym.sym - SDLK_0;
+#else
 				int number = event.key.key - SDLK_0;
+#endif
 				char c = '0' + number;
 
 				finalCodeTest->setInputCode(c);
 			}
 		}
 
+#ifdef __EMSCRIPTEN__
+		if (event.key.keysym.sym == SDLK_TAB) {
+#else
 		if (event.key.key == SDLK_TAB) {
+#endif
 			notebookParent->setIsActive(!notebookParent->getIsActive());
 			AudioManager::playSound(AudioManager::CHANGE_PAGE);
 		}
 
+#ifdef __EMSCRIPTEN__
+		if (event.key.keysym.sym == SDLK_ESCAPE && !notebookParent->getIsActive()) {
+#else
 		if (event.key.key == SDLK_ESCAPE && !notebookParent->getIsActive()) {
+#endif
 			pauseMenu->setIsActive(!pauseMenu->getIsActive());
 			AudioManager::playSound(AudioManager::CHANGE_PAGE);
 		}
@@ -316,13 +379,18 @@ void MainGame::createGameObjects() {
 	notebookParent->addComponent<Transform>(Vector2D<float>(Game::WINDOW_WIDTH / 2, Game::WINDOW_HEIGHT / 2), 0.37);
 	notebookParent->addComponent<SpriteRenderer>(game->getTexture(Game::FOLIO), 0, 0);
 
+#ifdef __EMSCRIPTEN__
+	// En Emscripten, notesData ya contiene la ruta completa
+	std::string fileDir = notesData;
+#else
 	std::string basePath = SDL_GetBasePath();
 	if (basePath.empty()) {
 		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "¡No se pudo obtener la ruta base! %s", SDL_GetError());
+		basePath = "./";
 	}
-
-	// 2. Construye la ruta a tus fuentes subiendo dos niveles
+	// Construye la ruta a tus fuentes
 	std::string fileDir = basePath + notesData;
+#endif
 
 	fstream notesFile(fileDir);
 
@@ -809,8 +877,19 @@ void MainGame::createGameObjects() {
 
 void MainGame::createUvLight() {
 	// LUZ UV
-	SDL_Surface* lightSurf = IMG_Load("../assets/images/light.png");
-	SDL_Surface* ambientLightSurf = IMG_Load("../assets/images/AmbientLight.png");
+#ifdef __EMSCRIPTEN__
+    SDL_Surface* lightSurf = IMG_Load("/assets/images/light.png");
+    SDL_Surface* ambientLightSurf = IMG_Load("/assets/images/AmbientLight.png");
+#else
+    SDL_Surface* lightSurf = IMG_Load("../assets/images/light.png");
+    SDL_Surface* ambientLightSurf = IMG_Load("../assets/images/AmbientLight.png");
+#endif
+
+	if (!lightSurf || !ambientLightSurf) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error cargando imágenes de luz: %s", SDL_GetError());
+        return;
+    }
+
 	rectLight = { 0, 0, static_cast<float>(lightSurf->w), static_cast<float>(lightSurf->h) };
 	light_tex = SDL_CreateTextureFromSurface(renderer, lightSurf);
 	SDL_SetTextureBlendMode(light_tex, SDL_BLENDMODE_ADD);
@@ -832,8 +911,13 @@ void MainGame::createUvLight() {
 	rendertexLight = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, Game::WINDOW_WIDTH, Game::WINDOW_HEIGHT);
 	SDL_SetTextureBlendMode(rendertexLight, SDL_BLENDMODE_MOD);
 
+#ifdef __EMSCRIPTEN__
+	SDL_FreeSurface(lightSurf);
+	SDL_FreeSurface(ambientLightSurf);
+#else
 	SDL_DestroySurface(lightSurf);
 	SDL_DestroySurface(ambientLightSurf);
+#endif
 }
 
 void MainGame::showText(GameObject* text) {

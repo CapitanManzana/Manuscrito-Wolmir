@@ -1,5 +1,11 @@
 #pragma once
+
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL_mixer.h>
+#else
 #include <SDL3/SDL_mixer.h>
+#endif
+
 #include <string>
 #include <array>
 #include <random>
@@ -39,18 +45,27 @@ public:
 	};
 
 	struct AudioData {
+#ifdef __EMSCRIPTEN__
+		Mix_Music* music;
+#else
 		MIX_Audio* audio;
 		SDL_PropertiesID prop;
+#endif
 		bool doLoop;
 	};
 	
 private:
+#ifdef __EMSCRIPTEN__
+	static int musicChannel;
+	static Mix_Music* currentMusicPtr;
+#else
 	static MIX_Mixer* mixer;
 	static MIX_Track* musicTrackA;
 	static MIX_Track* musicTrackB;
-	static MIX_Track* musicTrackC; // Solo se utiliza para situaciones donde las otras dos están ocupadas
-
+	static MIX_Track* musicTrackC;
 	static bool usingTrackA;
+#endif
+
 	static int musicLength;
 	// El tiempo que se deja antes de reproducirse a si misma
 	static const int musicDelta = 5;
@@ -60,7 +75,7 @@ private:
 	static int fadeOut;
 
 	static std::array<AudioData, NUM_MUSIC> music;
-	static std::array<MIX_Audio*, NUM_SOUNDS> sounds;
+	static std::array<Mix_Chunk*, NUM_SOUNDS> sounds;
 
 public:
 	AudioManager() = default;

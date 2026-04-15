@@ -1,4 +1,5 @@
 #include "Book.h"
+#include "LogCompat.h"
 #include "GameObject.h"
 #include "Transform.h"
 #include "AudioManager.h"
@@ -23,7 +24,8 @@ Book::Book(const std::vector<GameObject*>& pages, float x, float y, float separa
 	this->pagesNumber = this->pages.size();
 	this->position = Vector2D<float>(x, y);
 	this->pageSeparation = separation;
-
+	this->currentDisplayPage = -1;
+	
 	for (int i = 0; i < pages.size(); i++) {
 		GameObject* g = pages[i];
 		if (i % 2 != 0) {
@@ -33,7 +35,7 @@ Book::Book(const std::vector<GameObject*>& pages, float x, float y, float separa
 			g->transform->setPosition(Vector2D<float>(position.x - pageSeparation, position.y));
 		}
 	}
-	// Muestra la primera página (o las dos primeras).
+	// Muestra la primera pï¿½gina (o las dos primeras).
 	changePage(0);
 }
 
@@ -53,27 +55,27 @@ Book::~Book() {
 
 void Book::changePage(size_t index) {
 	if (index >= pagesNumber) {
-		SDL_LogWarn(0, "[Book] Índice de página inválido: %zu", index);
+		SDL_LogWarn(0, "[Book] ï¿½ndice de pï¿½gina invï¿½lido: %zu", index);
 		return;
 	}
 
 	if (index == currentDisplayPage) return;
 
-	// 1. Oculta todas las páginas primero.
+	// 1. Oculta todas las pï¿½ginas primero.
 	for (auto& page : pages) {
 		if (page) page->setIsActive(false);
 	}
 
 	currentDisplayPage = index;
 
-	// 2. Muestra y posiciona la página izquierda.
+	// 2. Muestra y posiciona la pï¿½gina izquierda.
 	leftPage = pages[index];
 	leftPage->setIsActive(true);
 	if (auto t = leftPage->getComponent<Transform>()) {
 		t->setPosition(Vector2D<float>(position.x - pageSeparation, position.y));
 	}
 
-	// 3. Muestra y posiciona la página derecha (si existe).
+	// 3. Muestra y posiciona la pï¿½gina derecha (si existe).
 	if (index + 1 < pagesNumber) {
 		rightPage = pages[index + 1];
 		rightPage->setIsActive(true);

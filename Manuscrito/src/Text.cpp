@@ -3,6 +3,7 @@
 #include "texture.h"
 #include "game.h"
 #include "NoteRevealer.h"
+#include "LogCompat.h"
 #include "Notebook.h"
 
 bool Text::showingText = false;
@@ -41,7 +42,11 @@ Text::Text(std::string text, SDL_Color newColor, TTF_Font* font, int width, int 
 
 Text::~Text() {
 	if (surface) {
-		SDL_DestroySurface(surface);
+		#ifdef __EMSCRIPTEN__
+	SDL_FreeSurface(surface);
+#else
+	SDL_DestroySurface(surface);
+#endif
 		surface = nullptr;
 	}
 
@@ -61,14 +66,16 @@ Text::~Text() {
 
 void Text::Update(float deltaTime) {
 	if (showText) {
-		// 1. Comprobar si aún quedan caracteres por mostrar
+		// 1. Comprobar si aï¿½n quedan caracteres por mostrar
 		if (charIndex < text.length()) {
 			if (!startedTyping) {
 				currentText = "";
 				font = Game::baseFont;
 
 				TTF_SetFontSize(font, fontSize - 16);
+#ifndef __EMSCRIPTEN__
 				TTF_SetFontWrapAlignment(font, TTF_HORIZONTAL_ALIGN_LEFT);
+#endif
 
 				startedTyping = true;
 				showingText = true;
@@ -82,13 +89,13 @@ void Text::Update(float deltaTime) {
 			}
 			// 2. Acumular el tiempo
 			timer += deltaTime;
-			// 3. Si ha pasado el tiempo necesario para el siguiente carácter
+			// 3. Si ha pasado el tiempo necesario para el siguiente carï¿½cter
 			if (timer >= timePerChar) {
-				// 4. Añadir el siguiente carácter al texto visible
+				// 4. Aï¿½adir el siguiente carï¿½cter al texto visible
 				currentText += text[charIndex];
-				// 5. Avanzar al siguiente índice
+				// 5. Avanzar al siguiente ï¿½ndice
 				charIndex++;
-				// 6. Restar el tiempo consumido (esto es más preciso que timer = 0)
+				// 6. Restar el tiempo consumido (esto es mï¿½s preciso que timer = 0)
 				timer -= timePerChar;
 				// 7. Actualizar la superficie y textura con el nuevo texto
 				updateSurface();
@@ -107,12 +114,12 @@ void Text::Update(float deltaTime) {
 
 void Text::onComponentAdd() {
 	if (!font) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "No hay fuete asignada a %s", gameObject->getName());
+		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "No hay fuete asignada a %s", gameObject->getName().c_str());
 		return;
 	}
 
 	if (!renderer) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Noy hay render asignado a %s", gameObject->getName());
+		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Noy hay render asignado a %s", gameObject->getName().c_str());
 		return;
 	}
 
@@ -122,7 +129,11 @@ void Text::onComponentAdd() {
 
 void Text::updateSurface() {
 	if (surface) {
-		SDL_DestroySurface(surface);
+		#ifdef __EMSCRIPTEN__
+	SDL_FreeSurface(surface);
+#else
+	SDL_DestroySurface(surface);
+#endif
 		surface = nullptr;
 	}
 
@@ -130,7 +141,11 @@ void Text::updateSurface() {
 		delete texture;
 	}
 
+	#ifdef __EMSCRIPTEN__
+	surface = TTF_RenderText_Blended_Wrapped(font, currentText.c_str(), color, textureWidth);
+#else
 	surface = TTF_RenderText_Blended_Wrapped(font, currentText.c_str(), 0, color, textureWidth);
+#endif
 	if (!surface) {
 		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "No se pudo crear la superficie: %s", SDL_GetError());
 	}
@@ -148,7 +163,7 @@ void Text::updateSurface() {
 				gameObject->spriteRenderer->setTexture(texture);
 			}
 			else {
-				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "No hay SpriteRenderer component en GameObject %s", gameObject->getName());
+				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "No hay SpriteRenderer component en GameObject %s", gameObject->getName().c_str());
 			}
 		}
 
@@ -156,8 +171,12 @@ void Text::updateSurface() {
 			gameObject->transform->updateTextureSize(Vector2D<float>(surface->w, surface->h));
 		}
 
-		// Liberamos la superficie ya que no la necesitamos más
-		SDL_DestroySurface(surface);
+		// Liberamos la superficie ya que no la necesitamos mï¿½s
+		#ifdef __EMSCRIPTEN__
+	SDL_FreeSurface(surface);
+#else
+	SDL_DestroySurface(surface);
+#endif
 		surface = nullptr;
 	}
 }

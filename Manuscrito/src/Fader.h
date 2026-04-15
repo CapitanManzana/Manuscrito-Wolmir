@@ -1,5 +1,10 @@
 #pragma once
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL.h>
+#else
 #include <SDL3/SDL.h>
+#endif
+
 #include <functional>
 #include "Component.h"
 

@@ -10,7 +10,11 @@ class GameObject;
 class MainMenu : public Scene
 {
 private:
+#ifdef __EMSCRIPTEN__
+	const char* const menuTextsData = "/assets/data/MainMenu.txt";
+#else
 	const char* const menuTextsData = "../assets/data/MainMenu.txt";
+#endif
 
 	Book* libro = nullptr;
 	int currentPage = 0;

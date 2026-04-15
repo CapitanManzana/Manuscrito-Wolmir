@@ -24,7 +24,7 @@ SpriteRenderer::~SpriteRenderer() {
 }
 
 void SpriteRenderer::render() {
-	if (transform == nullptr) throw ("[%s] Renderer no tiene transform asignado", gameObject->getName());
+	if (transform == nullptr) return;
 
  	if (texture && isEnabled) {
 		texture->renderFrame(transform->dstRect, row, col);

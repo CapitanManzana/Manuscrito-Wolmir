@@ -1,7 +1,11 @@
 #pragma once
 #include "Component.h"
 #include "vector2D.h"
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL.h>
+#else
 #include <SDL3/SDL.h>
+#endif
 
 // Sirve para saber si la escala es por defecto o si se multiplica el w y h de la textura por un escalar
 enum ScaleMode {

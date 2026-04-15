@@ -1,6 +1,10 @@
 #include "texture.h"
 
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL_image.h>
+#else
 #include <SDL3/SDL_image.h>
+#endif
 #include <string>
 
 using namespace std;
@@ -12,7 +16,11 @@ SDL_Texture* tryLoadTexture(SDL_Renderer* renderer, const char* filename)
 	if (texture == nullptr)
 		throw "load image texture: "s + filename;
 
+#ifdef __EMSCRIPTEN__
+	SDL_SetTextureScaleMode(texture, SDL_ScaleModeNearest);
+#else
 	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+#endif
 
 	return texture;
 }
@@ -23,9 +31,14 @@ Texture::Texture(SDL_Renderer* renderer, SDL_Texture* texture, int rows, int col
   , nrows(rows)
   , ncolumns(columns)
 {
+
+#ifdef __EMSCRIPTEN__
+	SDL_QueryTexture(texture, nullptr, nullptr, &width, &height);
+#else
 	width = texture->w;
 	height = texture->h;
-
+#endif
+	
 	frameWidth = width / ncolumns;
 	frameHeight = height / nrows;
 }
@@ -70,7 +83,7 @@ Texture::operator=(Texture&& other) noexcept
 	return *this;
 }
 
-void Texture::setTexture(SDL_Surface* surface, int rows, int columns)
+	void Texture::setTexture(SDL_Surface* surface, int rows, int columns)
 {
 	if (texture != nullptr) {
 		SDL_DestroyTexture(texture);
@@ -80,8 +93,12 @@ void Texture::setTexture(SDL_Surface* surface, int rows, int columns)
 	nrows = rows;
 	ncolumns = columns;
 
+#ifdef __EMSCRIPTEN__
+	SDL_QueryTexture(texture, nullptr, nullptr, &width, &height);
+#else
 	width = texture->w;
 	height = texture->h;
+#endif
 
 	frameWidth = width / ncolumns;
 	frameHeight = height / nrows;
@@ -97,51 +114,74 @@ Texture::getFrameRect(int row, int col) const
 void
 Texture::render() const
 {
+#ifdef __EMSCRIPTEN__
+	SDL_RenderCopyF(renderer, texture, nullptr, nullptr);
+#else
 	SDL_RenderTexture(renderer, texture, nullptr, nullptr);
+#endif
 }
 
 void
 Texture::render(const SDL_FRect& rect) const
 {
+#ifdef __EMSCRIPTEN__
+	SDL_RenderCopyF(renderer, texture, nullptr, &rect);
+#else
 	SDL_RenderTexture(renderer, texture, nullptr, &rect);
+#endif
 }
 
 void
 Texture::renderRect(const SDL_FRect& source) const
 {
+#ifdef __EMSCRIPTEN__
+	SDL_RenderCopyF(renderer, texture, nullptr, &source);
+#else
 	SDL_RenderTexture(renderer, texture, &source, nullptr);
+#endif
 }
 
 void
 Texture::render(const SDL_FRect& rect, double angle, const SDL_FPoint* center, SDL_FlipMode flip) const
 {
+#ifdef __EMSCRIPTEN__
+	SDL_RenderCopyExF(renderer, texture, nullptr, &rect, angle, center, (SDL_RendererFlip)flip);
+#else
 	SDL_RenderTextureRotated(renderer, texture, nullptr, &rect, angle, center, flip);
+#endif
 }
 
-void
-Texture::renderFrame(const SDL_FRect& rect, int row, int col) const
+void Texture::renderFrame(const SDL_FRect& rect, int row, int col) const
 {
-	SDL_FRect origin = getFrameRect(row, col);
-	SDL_RenderTexture(renderer, texture, &origin, &rect);
+	SDL_FRect originF = getFrameRect(row, col);
+#ifdef __EMSCRIPTEN__
+	SDL_Rect origin = { (int)originF.x, (int)originF.y, (int)originF.w, (int)originF.h };
+	SDL_RenderCopyF(renderer, texture, &origin, &rect);
+#else
+	SDL_RenderTexture(renderer, texture, &originF, &rect);
+#endif
 }
 
-void
-Texture::renderFrame(const SDL_FRect& rect, int row, int col, SDL_FlipMode flip) const
+void Texture::renderFrame(const SDL_FRect& rect, int row, int col, SDL_FlipMode flip) const
 {
-	SDL_FRect origin = getFrameRect(row, col);
-	SDL_RenderTextureRotated(renderer, texture, &origin, &rect, 0, nullptr, flip);
+	SDL_FRect originF = getFrameRect(row, col);
+#ifdef __EMSCRIPTEN__
+	SDL_Rect origin = { (int)originF.x, (int)originF.y, (int)originF.w, (int)originF.h };
+	SDL_RenderCopyExF(renderer, texture, &origin, &rect, 0, nullptr, (SDL_RendererFlip)flip);
+#else
+	SDL_RenderTextureRotated(renderer, texture, &originF, &rect, 0, nullptr, flip);
+#endif
 }
 
-void
-Texture::renderFrame(const SDL_FRect& rect,
-                     int row,
-                     int col,
-                     double angle,
-                     const SDL_FPoint* center,
-                     SDL_FlipMode flip) const
+void Texture::renderFrame(const SDL_FRect& rect, int row, int col, double angle, const SDL_FPoint* center, SDL_FlipMode flip) const
 {
-	SDL_FRect origin = getFrameRect(row, col);
-	SDL_RenderTextureRotated(renderer, texture, &origin, &rect, angle, center, flip);
+	SDL_FRect originF = getFrameRect(row, col);
+#ifdef __EMSCRIPTEN__
+	SDL_Rect origin = { (int)originF.x, (int)originF.y, (int)originF.w, (int)originF.h };
+	SDL_RenderCopyExF(renderer, texture, &origin, &rect, angle, center, (SDL_RendererFlip)flip);
+#else
+	SDL_RenderTextureRotated(renderer, texture, &originF, &rect, angle, center, flip);
+#endif
 }
 
 void

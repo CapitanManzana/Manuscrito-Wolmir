@@ -2,8 +2,13 @@
 #include <vector>
 #include <iostream>
 #include <map>
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_ttf.h>
+#else
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_ttf.h>
+#endif
 
 class GameObject;
 class Texture;

@@ -3,11 +3,16 @@
 #include "Book.h"
 #include "texture.h"
 #include "LoadTexts.h"
+#include "LogCompat.h"
 #include "Text.h"
 #include "Button.h"
 #include "Fader.h"
 #include "Hover.h"
-#include "SDL3/SDL_image.h"
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL_image.h>
+#else
+#include <SDL3/SDL_image.h>
+#endif
 #include "AudioManager.h"
 
 using namespace std;
@@ -51,17 +56,22 @@ void MainMenu::Load() {
 	sceneObjects.push_back(hoja3);
 	sceneObjects.push_back(hoja4);
 
+#ifdef __EMSCRIPTEN__
+	// En Emscripten, menuTextsData ya contiene la ruta completa
+	std::string fileDir = menuTextsData;
+#else
 	std::string basePath = SDL_GetBasePath();
 	if (basePath.empty()) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "¡No se pudo obtener la ruta base! %s", SDL_GetError());
+		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Â¿No se pudo obtener la ruta base! %s", SDL_GetError());
+		basePath = "./";
 	}
-
-	// 2. Construye la ruta a tus fuentes subiendo dos niveles
+	// Construye la ruta a tus fuentes
 	std::string fileDir = basePath + menuTextsData;
+#endif
 
 	// Cargamos el archivo de textos
 	LoadTexts* textsLoader = new LoadTexts(fileDir);
-	// Recorremos las páginas y los textos para crearlos
+	// Recorremos las pï¿½ginas y los textos para crearlos
 	for (int i = 0; i < pagesCount; i++) {
 
 		if (i % 2 == 0) {
@@ -70,12 +80,12 @@ void MainMenu::Load() {
 
 		for (int j = 0; j < textsLoader->getTextsCount(i); j++) {
 
-			// La data del texto (pos, tamaño, contenido)
+			// La data del texto (pos, tamaï¿½o, contenido)
 			TextData textData = textsLoader->getTextData(i, j);
 
 			//CREAMOS EL TEXTO
 			GameObject* texto = new GameObject("Texto " + to_string(i) + "_" + to_string(j), 4, pages[i]);
-			// Añadimos los componentes
+			// Aï¿½adimos los componentes
 			texto->addComponent<Transform>(Vector2D<float>(textData.position.x, textData.position.y), 0.15);
 			texto->addComponent<SpriteRenderer>();
 			Text* t = texto->addComponent<Text>(textData.text, textData.color, game->baseFontCentered, textData.textEnd, textData.size, renderer);
@@ -122,7 +132,16 @@ void MainMenu::Load() {
 	game->gameObjects.push_back(fader);
 
 	// LUZ AMBIENTE
-	SDL_Surface* ambientLightSurf = IMG_Load("../assets/images/AmbientLight.png");
+	#ifdef __EMSCRIPTEN__
+    SDL_Surface* ambientLightSurf = IMG_Load("/assets/images/AmbientLight.png");
+#else
+    SDL_Surface* ambientLightSurf = IMG_Load("../assets/images/AmbientLight.png");
+#endif
+
+    if (!ambientLightSurf) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error cargando AmbientLight: %s", SDL_GetError());
+        return;
+    }
 
 	rect_ambientLight = { lightPosition.x, lightPosition.y, static_cast<float>(ambientLightSurf->w) * lightRadius, static_cast<float>(ambientLightSurf->h) * lightRadius };
 	ambientLight_tex = SDL_CreateTextureFromSurface(renderer, ambientLightSurf);
@@ -134,7 +153,11 @@ void MainMenu::Load() {
 	rendertexLight = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, Game::WINDOW_WIDTH, Game::WINDOW_HEIGHT);
 	SDL_SetTextureBlendMode(rendertexLight, SDL_BLENDMODE_MOD);
 
+	#ifdef __EMSCRIPTEN__
+	SDL_FreeSurface(ambientLightSurf);
+#else
 	SDL_DestroySurface(ambientLightSurf);
+#endif
 }
 
 void MainMenu::Reload() {
@@ -142,11 +165,15 @@ void MainMenu::Reload() {
 }
 
 void MainMenu::Render() {
-	// 1. PREPARAR LA MÁSCARA DE LUZ
+	// 1. PREPARAR LA Mï¿½SCARA DE LUZ
 	SDL_SetRenderDrawColor(renderer, ambientLightDarkZone.r, ambientLightDarkZone.g, ambientLightDarkZone.b, ambientLightDarkZone.a);
 	SDL_SetRenderTarget(renderer, rendertex_ambientLight);
 	SDL_RenderClear(renderer);
+#ifdef __EMSCRIPTEN__
+	SDL_RenderCopyF(renderer, ambientLight_tex, NULL, &rect_ambientLight);
+#else
 	SDL_RenderTexture(renderer, ambientLight_tex, NULL, &rect_ambientLight);
+#endif
 	SDL_SetRenderTarget(renderer, NULL);
 	SDL_RenderClear(renderer);
 
@@ -160,22 +187,38 @@ void MainMenu::Render() {
 	SDL_SetRenderDrawColor(renderer, ambientLightIlumZone.r, ambientLightIlumZone.g, ambientLightIlumZone.b, ambientLightIlumZone.a);
 	SDL_RenderFillRect(renderer, nullptr);
 
+#ifdef __EMSCRIPTEN__
+	SDL_RenderCopyF(renderer, rendertex_ambientLight, NULL, NULL);
+#else
 	SDL_RenderTexture(renderer, rendertex_ambientLight, NULL, NULL);
+#endif
 }
 
 void MainMenu::HandleEvents(SDL_Event& event) {
+#ifdef __EMSCRIPTEN__
+	if (event.type == SDL_KEYDOWN) {
+#else
 	if (event.type == SDL_EVENT_KEY_DOWN) {
+#endif
 
-		// CAMBIO DE PÁGINA DERECHA
+		// CAMBIO DE Pï¿½GINA DERECHA
+#ifdef __EMSCRIPTEN__
+		if (event.key.keysym.sym == SDLK_d) {
+#else
 		if (event.key.key == SDLK_D) {
+#endif
 			currentPage += 2;
 			if (currentPage >= pagesCount) currentPage = pagesCount - 2;
 
 			libro->changePage(currentPage);
 		}
 
-		// CAMBIO DE PÁGINA IZQUIERDA
+		// CAMBIO DE Pï¿½GINA IZQUIERDA
+#ifdef __EMSCRIPTEN__
+		if (event.key.keysym.sym == SDLK_a) {
+#else
 		if (event.key.key == SDLK_A) {
+#endif
 			currentPage -= 2;
 			if (currentPage < 0) currentPage = 0;
 

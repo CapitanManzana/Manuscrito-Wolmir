@@ -11,7 +11,7 @@ enum SceneType {
 	FINAL_CERRAR
 };
 
-static class SceneManager
+class SceneManager
 {
 public:
 	static void unload();

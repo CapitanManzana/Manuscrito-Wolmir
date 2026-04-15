@@ -1,9 +1,15 @@
 #ifndef GAME_H
 #define GAME_H
 
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_ttf.h>
+#include <SDL2/SDL_mixer.h>
+#else
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_ttf.h>
 #include <SDL3/SDL_mixer.h>
+#endif
 
 #include <array>
 #include <istream>
@@ -93,6 +99,7 @@ public:
 	SDL_Renderer* getRenderer() const;
 	// Ejecuta el bucle principal del juego
 	void run();
+	void loopStep();
 };
 
 inline Texture*

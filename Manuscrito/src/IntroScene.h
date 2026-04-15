@@ -5,7 +5,11 @@
 class IntroScene : public Scene
 {
 private:
+#ifdef __EMSCRIPTEN__
+	const char* const INTRO_TEXT_DIR = "/assets/data/introTexts.txt";
+#else
 	const char* const INTRO_TEXT_DIR = "../assets/data/introTexts.txt";
+#endif
 	const float SHOW_TEXT_SPEED = 2;
 	const int BUTTON_HEIGHT = 400;
 	const int BUTTON_SIZE = 100;
@@ -16,7 +20,7 @@ private:
 	int textsCount = 0;
 	int currentText = 0;
 
-	bool canContinue;
+	bool canContinue = false;
 
 public:
 	IntroScene(Game& game) : Scene(game) { }

@@ -3,12 +3,11 @@
 #include "Text.h"
 #include "texture.h"
 #include "NotebookElement.h"
+#include "LogCompat.h"
 #include "game.h"
 #include "NoteRevealer.h"
 #include "Button.h"
 #include "Scene.h"
-
-#include<SDL3/SDL_ttf.h>
 
 enum Direction {
 	UP,
@@ -134,7 +133,7 @@ Notebook::Notebook(std::istream& is, GameObject* parent, TTF_Font* font, Texture
 
 			hoverInfo->spriteRenderer->isEnabled = false;
 
-			//Añadimos el texto a la info de la nota
+			//Aï¿½adimos el texto a la info de la nota
 			GameObject* infoTextObject = new GameObject("NoteInfoText_" + std::to_string(i), 1, hoverInfo);
 			infoTextObject->addComponent<Transform>(Vector2D<float>(0, 0), 0.15);
 			infoTextObject->addComponent<SpriteRenderer>();
@@ -168,7 +167,7 @@ Notebook::Notebook(std::istream& is, GameObject* parent, TTF_Font* font, Texture
 		}
 	}
 
-	// Se añade despues para que este por encima
+	// Se aï¿½ade despues para que este por encima
 	for (int i = 0; i < infoObjects.size(); i++) {
 		totalObjects.push_back(infoObjects[i]);
 		totalObjects.push_back(tempInfoObjects[i]);
@@ -223,18 +222,22 @@ void Notebook::render() const {
 }
 
 void Notebook::renderLines() const {
-	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // Color dorado para las líneas
+	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // Color dorado para las lï¿½neas
 
 	for (int i = 0; i < noteConnections.size(); i++) {
 
-		if (noteConnections.contains(i) && notes[i]->spriteRenderer->IsActive()) {
+#ifdef __EMSCRIPTEN__
+	if (noteConnections.count(i) > 0 && notes[i]->spriteRenderer->IsActive()) {
+#else
+	if (noteConnections.contains(i) && notes[i]->spriteRenderer->IsActive()) {
+#endif
 			int connectionsCount = noteConnections.at(i).size();
 			GameObject* noteA = notes[i];
 			NotebookElement* neA = noteA->getComponent<NotebookElement>();
 
 			if (neA) {
 				if (neA->discovered == false) {
-					continue; // Si la nota A no está descubierta, no dibujamos sus conexiones
+					continue; // Si la nota A no estï¿½ descubierta, no dibujamos sus conexiones
 				}
 			}
 			else {
@@ -273,7 +276,7 @@ void Notebook::renderLines() const {
 					float dx = centerB_x - centerA_x;
 					float dy = centerB_y - centerA_y;
 
-					// Tamaños de las notas
+					// Tamaï¿½os de las notas
 					float halfWidthA = ((spriteA->getTexture()->getWidth() + NOTE_SPACING) * transformA->getScale().x) / 2;
 					float halfHeightA = ((spriteA->getTexture()->getHeight() + NOTE_SPACING) * transformA->getScale().y) / 2;
 
@@ -293,8 +296,14 @@ void Notebook::renderLines() const {
 					float posB_x = centerB_x - nx * halfWidthB;
 					float posB_y = centerB_y - ny * halfHeightB;
 
-					// Dibujamos la línea entre los centros
-					SDL_RenderLine(renderer, posA_x, posA_y, posB_x, posB_y);
+					// Dibujamos la lï¿½nea entre los centros
+					#ifdef __EMSCRIPTEN__
+	// Si posA_x, posA_y, etc. son floats, usa SDL_RenderDrawLineF
+	// Si son enteros (int), usa SDL_RenderDrawLine
+	SDL_RenderDrawLineF(renderer, posA_x, posA_y, posB_x, posB_y); 
+#else
+	SDL_RenderLine(renderer, posA_x, posA_y, posB_x, posB_y);
+#endif
 				}
 			}
 		}

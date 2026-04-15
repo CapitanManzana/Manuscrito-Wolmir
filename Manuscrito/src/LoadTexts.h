@@ -4,9 +4,13 @@
 #include <string>
 #include <vector>
 #include <map>
-#include "Vector2D.h"
+#include "vector2D.h"
 
+#ifdef __EMSCRIPTEN__
+#include <SDL2/SDL.h>
+#else
 #include <SDL3/SDL.h>
+#endif
 
 struct TextData
 {

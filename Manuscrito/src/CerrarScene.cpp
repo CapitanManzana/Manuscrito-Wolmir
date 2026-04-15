@@ -1,4 +1,5 @@
 #include "CerrarScene.h"
+#include "LogCompat.h"
 
 #include "SceneManager.h"
 #include "GameObject.h"
@@ -12,14 +13,18 @@
 using namespace std;
 
 void CerrarScene::Load() {
-
+#ifdef __EMSCRIPTEN__
+	// En Emscripten, INTRO_TEXT_DIR ya contiene la ruta completa
+	std::string fileDir = INTRO_TEXT_DIR;
+#else
 	std::string basePath = SDL_GetBasePath();
 	if (basePath.empty()) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "¡No se pudo obtener la ruta base! %s", SDL_GetError());
+		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Â¡No se pudo obtener la ruta base! %s", SDL_GetError());
+		basePath = "./";
 	}
-
-	// 2. Construye la ruta a tus fuentes subiendo dos niveles
+	// Construye la ruta a tus fuentes
 	std::string fileDir = basePath + INTRO_TEXT_DIR;
+#endif
 
 	fstream file(fileDir);
 	string btonText;
@@ -110,7 +115,7 @@ void CerrarScene::loadTexts(istream& file, string& buttonText) {
 		GameObject* texto = new GameObject("Texto", 3);
 		SDL_Color color = { 255, 255, 255, 255 };
 
-		// Añadimos los componentes
+		// Aï¿½adimos los componentes
 		if (posX == -1) {
 			posX = Game::WINDOW_WIDTH / 2;
 		}
